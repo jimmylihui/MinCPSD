@@ -7,12 +7,6 @@ from pathlib import Path
 GRPO = Path(__file__).resolve().parent / "common"   # shared prompt, grading and I/O helpers
 sys.path.insert(0, str(GRPO))
 import experiment as prior  # noqa: E402
-if os.environ.get("EFFORT"):          # gpt-oss: harmony chat template, "Reasoning: <effort>" in the system message
-    import re
-    def _harmony(tok, messages, tokenize=False):
-        text = tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True, reasoning_effort=os.environ["EFFORT"])
-        return re.sub(r"Current date: \d{4}-\d\d-\d\d", "Current date: 2026-12-01", text)
-    prior.format_prompt = _harmony
 ap = argparse.ArgumentParser()
 ap.add_argument("model"); ap.add_argument("data"); ap.add_argument("out"); ap.add_argument("--seed", type=int, required=True)
 ap.add_argument("--shard", default="0/1"); ap.add_argument("--max-tokens", type=int, default=16000); ap.add_argument("--eager", action="store_true")

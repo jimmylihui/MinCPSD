@@ -14,12 +14,6 @@ from peft import LoraConfig, PeftModel, get_peft_model
 GRPO = Path(__file__).resolve().parent / "common"   # shared prompt, grading and I/O helpers
 sys.path.insert(0, str(GRPO))
 import experiment as prior  # noqa: E402
-if os.environ.get("EFFORT"):          # gpt-oss: harmony chat template, "Reasoning: <effort>" in the system message
-    import re
-    def _harmony(tok, messages, tokenize=False):
-        text = tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True, reasoning_effort=os.environ["EFFORT"])
-        return re.sub(r"Current date: \d{4}-\d\d-\d\d", "Current date: 2026-12-01", text)
-    prior.format_prompt = _harmony
 from transformers import AutoModelForCausalLM, AutoTokenizer  # noqa: E402
 HINT = ("\n\nHere are notes on a correct approach to this problem:\n----\n{hint}\n----\n"
         "Solve the problem yourself, as if for the first time: work through every step in full "

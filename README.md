@@ -49,11 +49,10 @@ export PYTHON=python                 # interpreter used by the scripts
 ├── same_placebo.py           # teacher: same-problem placebo note
 ├── mr_tools.py               # case selection, corpora, acceptance, stage1.jsonl (A plain, B guidance, C placebo)
 ├── hint_rollout_stream.py    # vLLM rollouts with or without a note, graded as they finish
-├── hint_uplift.py            # prompt template for the note and the leak pattern
+├── hint_uplift.py            # prompt template for the note and the pattern that flags a cited note
 ├── sft_var_xm.py             # SFT baseline (math)
 ├── sft_code_x.py             # SFT baseline (code)
-├── merge_adapter.py          # merge a LoRA adapter into the base weights
-├── common/                   # shared prompt, answer extraction and grading helpers
+├── common/                   # prompt format, answer extraction and answer grading
 ├── scripts/
 │   ├── run_mincpsd_round1.sh     # round 1: base evaluation, diagnosis, verification, placebo, 4 epochs, evaluation
 │   ├── run_mincpsd_rounds.sh     # rounds 2..N from the previous student
@@ -66,10 +65,11 @@ export PYTHON=python                 # interpreter used by the scripts
 │   ├── score_dir.py          # pass@4 of an evaluation directory
 │   ├── force_any.py          # build and score forced-answer continuations
 │   ├── halluc.py             # share of rollouts that refer to absent context
-│   ├── rest_score.py, t1_forced.py, t1_pass4.py   # per-benchmark tables
+│   └── t1_pass4.py           # pass@4 per benchmark (Table 1)
 ├── lcb/                      # LiveCodeBench: data preparation, rollouts, grading, training launchers
 │   ├── prep.py, gen.py, grade.py, force.py
-│   ├── luna.py, refsol.py, diagnose.py, var_idea.py, cpipe.py, base_data.py
+│   ├── luna.py, refsol.py, var_idea.py, cpipe.py, base_data.py
+│   ├── score8.py, score_x.py
 │   ├── run_mincpsd.sh, run_baseline.sh
 │   └── build_arms_4b.sh, build_arms_8b.sh, gen3.sh, launch_gen.sh, run_refsol.sh, force_and_grade.sh
 └── data/

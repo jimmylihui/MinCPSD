@@ -1,13 +1,8 @@
 """Score generated training-set answers against both dataset and SFT targets."""
-import argparse
-import json
 import re
-from collections import Counter
 from functools import lru_cache
-from pathlib import Path
 
 import experiment as prior
-from luna_student import visible_answer
 
 
 FONT = r"\\(?:textbf|textrm|text|mathbf|mathrm|mbox|textsf)\s*\{"
@@ -109,34 +104,3 @@ def score(prediction, reference, choices):
     return False
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("corpus", type=Path)
-    parser.add_argument("predictions", type=Path)
-    parser.add_argument("output", type=Path)
-    args = parser.parse_args()
-    corpus, predictions = map(prior.read_jsonl, (args.corpus, args.predictions))
-    assert len(corpus) == len(predictions) == 456
-    assert [row["id"] for row in corpus] == [row["id"] for row in predictions]
-    recorded = []
-    for row, pred in zip(corpus, predictions, strict=True):
-        text = visible_answer(pred["output"])
-        answer = prior.last_box(text)
-        if answer is None and text:
-            _, answer = prior.grade(row["dataset_answer"], text)
-        choices = extract_choices(row["problem"])
-        recorded.append({
-            "id": row["id"], "dataset_answer": row["dataset_answer"], "luna_target": row["answer"],
-            "student_answer": answer, "choices": choices,
-            "dataset_correct": score(answer, row["dataset_answer"], choices),
-            "luna_agreement": score(answer, row["answer"], choices),
-            "luna_dataset_correct": score(row["answer"], row["dataset_answer"], choices),
-            "tokens": pred["tokens"], "truncated": pred["finish_reason"] == "length",
-        })
-    for key in ("dataset_correct", "luna_agreement", "luna_dataset_correct"):
-        print(key, dict(Counter(row[key] for row in recorded)), flush=True)
-    prior.write_jsonl(args.output, recorded)
-
-
-if __name__ == "__main__":
-    main()
