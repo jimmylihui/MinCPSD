@@ -1,24 +1,112 @@
 # MinCPSD: Distillation of a Black-Box Model into a Thinking Model with Minimal Contrastive On-Policy Self-Distillation
 
+<p align="center">
+Jiahui Li, Fei Dou<br>
+University of Georgia
+</p>
+
+<p align="center">
+<img src="assets/trace_landscape.png" width="55%">
+</p>
+
+<p align="center"><em>Contours show the likelihood of a trace under the base model. OPSD targets a distant correct trace, while MinCPSD edits one step of the model's own failed trace.</em></p>
+
+## Abstract
+
+The strongest reasoning models are served as black boxes that expose neither token probabilities nor their chains of thought, so distilling them usually means fine-tuning a student on text it did not generate. For a student that already thinks step by step, off-policy imitation disrupts its reasoning process, whereas naïve on-policy self-distillation (OPSD) conditions on a full solution and teaches the student to hallucinate absent context. We propose **MinCPSD**, which turns the black-box teacher into a trajectory-level diagnostician. Reading a failed student chain, the teacher locates where reasoning derails (the earliest wrong step for a calculation error, or the earliest commitment to a dead-end approach for an approach error) and writes a few sentences of non-spoiling guidance. A frozen copy of the student conditioned on this guidance, calibrated against a same-problem placebo note to strip prompt-induced shifts, serves as the self-teacher on unguided rollouts. On AIME and HMMT problems where Qwen3-4B with thinking fails all four unforced runs, one round raises pass@4 from 2 (via forced answering) to 13 of 41 (6 to 14 for Qwen3-8B), while SFT collapses and full-solution OPSD refers to absent context in 93% of rollouts; further rounds reach up to 17 and 20 of 41, and LiveCodeBench shows the same ranking, including generalization to unseen problems.
+
+## A thinking student fails in two ways
+
+We look at problems the student fails in all four runs. Its chains of thought show two recurring error types. In a **calculation error** the key idea is present and one step of the execution is wrong; the teacher writes a *corrective belief* for the earliest wrong step. In an **approach error** the needed idea never appears; the teacher locates the paragraph where the student commits to a direction and writes the missing *key idea*.
+
+<p align="center">
+<img src="assets/error_types.png" width="95%">
+</p>
+
+## The teacher only diagnoses; the student teaches itself
+
+The black-box teacher reads one failed chain and writes a few sentences of guidance `g`. The base model is sampled with `g` in its prompt, and `g` is revised when no rollout follows it. Training then never calls the teacher: a frozen copy of the student is evaluated on the student's own unguided rollout with `g` and with a placebo `g′`, a wrong-direction note for the same problem, and the student matches
+
+```
+target logits = z(x) + z(x, g) − z(x, g′)
+```
+
+with a per-token KL. The contrast keeps the semantic effect of the guidance and removes the shift caused by having a note in the prompt.
+
+<p align="center">
+<img src="assets/framework.png" width="95%">
+</p>
+
+## MinCPSD solves hard problems and keeps most of the ones already solved
+
+Problems solved (pass@4 with forced answering) after one round, split by whether Qwen3-4B base fails all four runs (41 hard) or solves at least one (109), on AIME 2024–2026 and HMMT 2025.
+
+| Model | Method | Hard (41) | Solved (109) |
+|---|---|---|---|
+| Qwen3-4B | Base | 2 | 109 |
+| | SFT | 3 | 2 |
+| | OPSD | 0 | 69 |
+| | **MinCPSD** | **13** | 101 |
+| Qwen3-8B | Base | 6 | 104 |
+| | SFT | 0 | 7 |
+| | OPSD | 4 | 89 |
+| | **MinCPSD** | **14** | **106** |
+
+## SFT collapses the chain of thought; OPSD hallucinates a solution
+
+SFT copies concise teacher solutions, so the student's chains shrink to about a thousand tokens of unjustified claims. OPSD shows the full solution to its self-teacher, which comments on that solution; matching it per token teaches the unguided student to refer to a solution that is not there, and it loops until the token limit. MinCPSD removes the hallucination and keeps the exploratory chain. Without contrastive calibration, Qwen3-4B hallucinates again.
+
+<p align="center">
+<img src="assets/failure_modes.png" width="60%">
+</p>
+
+One original problem, failed in all four runs by the base model, and excerpts from the four rollouts of each student:
+
+<p align="center">
+<img src="assets/case_study.png" width="95%">
+</p>
+
+The same guidance, rollout seeds and schedule without the placebo term (no contrastive calibration):
+
+| Model | Method | Hard (41) | Solved (109) |
+|---|---|---|---|
+| Qwen3-4B | No contrastive calibration | 7 | 100 |
+| | MinCPSD | 13 | 101 |
+| Qwen3-8B | No contrastive calibration | 13 | 104 |
+| | MinCPSD | 14 | 106 |
+
+## The ranking carries over to code
+
+LiveCodeBench v6 (175 problems), split by whether Qwen3-4B base fails all four runs (79) or solves at least one (96). Training uses either failed problems of releases v1–v5 or teacher-written variants of failed v6 problems.
+
+| Model | Method | v1–v5: hard (79) | v1–v5: solved (96) | variants: hard (79) | variants: solved (96) |
+|---|---|---|---|---|---|
+| Qwen3-4B | Base | 0 | 96 | 0 | 96 |
+| | SFT | 0 | 25 | 1 | 31 |
+| | OPSD | 3 | 84 | 8 | 83 |
+| | **MinCPSD** | **8** | 91 | **12** | 93 |
+| Qwen3-8B | Base | **12** | **91** | 12 | 91 |
+| | SFT | 1 | 39 | 0 | 42 |
+| | OPSD | 6 | 82 | 11 | 82 |
+| | **MinCPSD** | 10 | 89 | **20** | **92** |
+
+## Further rounds reduce approach errors, with gains that are not monotonic
+
+Each round starts from the previous student: the teacher diagnoses one failed chain of every unsolved training variant, writes fresh guidance, and the student distills for four more epochs. Qwen3-4B solves 13, 11 and 17 of the 41 hard problems over three rounds and Qwen3-8B 14, 20 and 15, while approach errors fall from 28 to 16 and from 25 to 17. Left: hard problems solved. Right: the 41 hard problems at each round, solved or by diagnosed failure type.
+
+<p align="center">
+<img src="assets/multi_round.png" width="60%">
+</p>
+
+> **Evaluation settings:** temperature 0.6, top-p 0.95, top-k 20, thinking enabled, 4 samples per problem, limit 30,000 tokens. A rollout that reaches the limit gets `</think>` appended and continues for at most 1,500 tokens (3,000 for code), which is what "forced answering" means above. Each run uses one seed.
+
+> **Training settings:** LoRA rank 32, alpha 64, learning rate 1e-4, 4 epochs per round. Each epoch samples one unguided rollout per training problem from the current student and then takes one pass over them.
+
 ---
-## Overview
 
-**MinCPSD (Minimal Contrastive OPSD)** distills a closed reasoning model, which returns neither token probabilities nor its chain of thought, into an open student that already thinks step by step.
+## Code
 
-- The black-box teacher only **diagnoses**. It reads one failed chain of the student, finds where the reasoning derails (the earliest wrong step of a *calculation error*, or the earliest commitment of an *approach error*), and writes a few sentences of non-spoiling **guidance**.
-- A frozen copy of the student is the **self-teacher**. Its target on the student's own unguided rollouts is
-
-  ```
-  target logits = z(x) + z(x, g) − z(x, g′)
-  ```
-
-  where `g` is the guidance and `g′` is a **placebo** note on the same problem that continues the student's mistaken direction. The contrast keeps the semantic effect of the guidance and removes the shift caused by having a note in the prompt.
-- The loss is the token-mean KL(student ‖ target) over every generated token of each rollout.
-
-Student: Qwen3-4B and Qwen3-8B with thinking enabled. Teacher: GPT-6 Luna through its text interface.
-
-
-## Installation
+### Installation
 
 ```bash
 python -m venv venv && source venv/bin/activate
@@ -37,7 +125,7 @@ export PYTHON=python                 # interpreter used by the scripts
 ```
 
 
-## Repository Structure
+### Repository Structure
 
 ```
 ├── mr_epoch.py               # core: one epoch of self-distillation (--calibrated = MinCPSD; without it, OPSD / no-calibration)
@@ -80,7 +168,7 @@ export PYTHON=python                 # interpreter used by the scripts
 ```
 
 
-## Quick Start
+### Quick Start
 
 All commands run from the repository root. Trained weights go to `models-win/<tag>-r<round>/merged` and evaluations to `run-var-eval-*`, `run-rest-*` and `run-forceeval-*`.
 
@@ -121,73 +209,7 @@ BASEM=$BASE_4B bash lcb/run_baseline.sh 0 sft arm1 sol arm1 sft arm2 sol arm2
 `arm1` trains on failed problems of releases v1–v5 and `arm2` on teacher-written variants of failed v6 problems. Rollouts are graded with `lcb/grade.py <run> --tests <tests dir>` after `lcb/prep.py` has decoded the LiveCodeBench tests.
 
 
-## Results
-
-All numbers are pass@4 with forced answering after one round, unless stated. Each run uses one seed.
-
-### Math (AIME 2024–2026, HMMT 2025)
-
-Problems solved, split by whether Qwen3-4B base fails all four runs (41 hard) or solves at least one (109).
-
-| Model | Method | Hard (41) | Solved (109) |
-|---|---|---|---|
-| Qwen3-4B | Base | 2 | 109 |
-| | SFT | 3 | 2 |
-| | OPSD | 0 | 69 |
-| | **MinCPSD** | **13** | 101 |
-| Qwen3-8B | Base | 6 | 104 |
-| | SFT | 0 | 7 |
-| | OPSD | 4 | 89 |
-| | **MinCPSD** | **14** | **106** |
-
-Three rounds, hard problems solved (of 41):
-
-| Model | Base | Round 1 | Round 2 | Round 3 |
-|---|---|---|---|---|
-| Qwen3-4B | 2 | 13 | 11 | 17 |
-| Qwen3-8B | 6 | 14 | 20 | 15 |
-
-### Failure modes (600 rollouts on the 150 source problems)
-
-| | Refers to absent context | Reaches the 30,000-token limit |
-|---|---|---|
-| Qwen3-4B OPSD | 93.0% | 68.3% |
-| Qwen3-4B no contrastive calibration | 39.7% | 23.7% |
-| Qwen3-4B MinCPSD | 0.2% | 9.7% |
-| Qwen3-8B OPSD | 85.0% | 54.2% |
-| Qwen3-8B no contrastive calibration | 0.5% | 21.3% |
-| Qwen3-8B MinCPSD | 0.0% | 16.3% |
-
-### No contrastive calibration
-
-| Model | Method | Hard (41) | Solved (109) |
-|---|---|---|---|
-| Qwen3-4B | No contrastive calibration | 7 | 100 |
-| | MinCPSD | 13 | 101 |
-| Qwen3-8B | No contrastive calibration | 13 | 104 |
-| | MinCPSD | 14 | 106 |
-
-### LiveCodeBench v6 (175 problems)
-
-Problems solved, split by whether Qwen3-4B base fails all four runs (79) or solves at least one (96).
-
-| Model | Method | v1–v5: hard (79) | v1–v5: solved (96) | variants: hard (79) | variants: solved (96) |
-|---|---|---|---|---|---|
-| Qwen3-4B | Base | 0 | 96 | 0 | 96 |
-| | SFT | 0 | 25 | 1 | 31 |
-| | OPSD | 3 | 84 | 8 | 83 |
-| | **MinCPSD** | **8** | 91 | **12** | 93 |
-| Qwen3-8B | Base | **12** | **91** | 12 | 91 |
-| | SFT | 1 | 39 | 0 | 42 |
-| | OPSD | 6 | 82 | 11 | 82 |
-| | **MinCPSD** | 10 | 89 | **20** | **92** |
-
-> **Evaluation settings:** temperature 0.6, top-p 0.95, top-k 20, thinking enabled, 4 samples per problem, limit 30,000 tokens. A rollout that reaches the limit gets `</think>` appended and continues for at most 1,500 tokens (3,000 for code), which is what "forced answering" means above.
-
-> **Training settings:** LoRA rank 32, alpha 64, learning rate 1e-4, 4 epochs. Each epoch samples one unguided rollout per training problem from the current student and then takes one pass over them.
-
-
-## Notes
+### Notes
 
 - The launch scripts are the ones used for the paper, with machine paths and the key file replaced by the environment variables above. They wait for a free GPU (`nvidia-smi` memory below 2 GB) and resume after interruption.
 - `data/` holds the problems, the teacher's guidance and placebo notes, and the baseline training files. Model weights and raw rollouts are not included.
