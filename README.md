@@ -207,10 +207,3 @@ BASEM=$BASE_4B bash lcb/run_baseline.sh 0 sft arm1 sol arm1 sft arm2 sol arm2
 ```
 
 `arm1` trains on failed problems of releases v1–v5 and `arm2` on teacher-written variants of failed v6 problems. Rollouts are graded with `lcb/grade.py <run> --tests <tests dir>` after `lcb/prep.py` has decoded the LiveCodeBench tests.
-
-
-### Notes
-
-- The launch scripts are the ones used for the paper, with machine paths and the key file replaced by the environment variables above. They wait for a free GPU (`nvidia-smi` memory below 2 GB) and resume after interruption.
-- `data/` holds the problems, the teacher's guidance and placebo notes, and the baseline training files. Model weights and raw rollouts are not included.
-- The variants in `data/var` are rewritten from the 41 hard problems, and the LiveCodeBench variants from failed v6 problems. Their gains measure transfer from a rewritten problem to its source.
