@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+models-win/
+run-*/
+run-*.log
+*.log
+.orkey
+.env
+venv/
+lcb/run-*/
+lcb/data/
