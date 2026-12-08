@@ -164,8 +164,22 @@ export PYTHON=python                 # interpreter used by the scripts
     ├── bench/rest109.jsonl       # 109 AIME/HMMT problems Qwen3-4B base solves at least once
     ├── var/                      # 58 training variants + 41 originals, guidance, baseline data
     ├── mr/<tag>-r<round>/        # stage1.jsonl of every round (r1s, samen-r2, samen-r3: Qwen3-4B; qwen8-r1..r3: Qwen3-8B)
-    └── lcb/                      # v6 problems and the training files of both sources
+    ├── lcb/                      # v6 problems and the training files of both sources
+    └── train/                    # the same training data, one readable row per problem (see below)
 ```
+
+### Training Data
+
+`data/train/` holds everything the students were trained on, written by the teacher (`openai/gpt-6-luna`). No training problem comes from AIME 2024–2026, HMMT or MATH-500 themselves: the math pool is 58 teacher-written variants of benchmark problems, and the code pool is LiveCodeBench v6 plus teacher-written variants.
+
+| File | Rows | Fields |
+|---|---|---|
+| `math_mincpsd.jsonl` | 345 | `student`, `round`, `id`, `source`, `problem`, `answer`, `guidance` ($g$), `placebo` ($g'$) |
+| `math_baselines.jsonl` | 58 | `id`, `source`, `problem`, `answer`, `teacher_solution` (SFT target and OPSD context) |
+| `code_mincpsd.jsonl` | 350 | `student`, `source`, `id`, `prompt`, `guidance`, `placebo` |
+| `code_baselines.jsonl` | 188 | `source`, `id`, `prompt`, `teacher_reasoning`, `teacher_code` |
+
+Guidance depends on the student's own failed attempt, so MinCPSD rows are separate for Qwen3-4B and Qwen3-8B and for each of the three rounds. The student's rollouts are not stored: every epoch samples them again from the current student. The training scripts read the equivalent prompt files `data/mr/*/stage1.jsonl`, `data/var/` and `data/lcb/`.
 
 
 ### Quick Start
