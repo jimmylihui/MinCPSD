@@ -99,6 +99,10 @@ LiveCodeBench v6 (175 problems), split by whether Qwen3-4B base fails all four r
 
 With Qwen3-8B trained on v1–v5 problems, Purified OPSD and OPSD are ahead of MinCPSD.
 
+## Purified OPSD removes context hallucination but adds few hard problems
+
+Purified OPSD calibrates the self-teacher with a solution-only probe instead of a teacher-written placebo. This removes context hallucination completely (0 of 600 rollouts for both students), and it retains 102 of 109 solved math problems. It adds few hard ones, however: 6 and 7 of 41 for Qwen3-4B and Qwen3-8B, against 13 and 14 for MinCPSD. On code it leads only when Qwen3-8B trains on v1–v5 problems (13 vs. 10 of 79). Both methods calibrate the self-teacher, so the gap on hard math points to the diagnosed guidance rather than to calibration; the two methods differ in both the probe and the teacher's text, and no run separates the two.
+
 ## Further rounds reduce approach errors, with gains that are not monotonic
 
 Each round starts from the previous student: the teacher diagnoses one failed chain of every unsolved training variant, writes fresh guidance, and the student distills for four more epochs. Qwen3-4B solves 13, 11 and 17 of the 41 hard problems over three rounds and Qwen3-8B 14, 20 and 15, while approach errors fall from 28 to 16 and from 25 to 17. Left: hard problems solved. Right: the 41 hard problems at each round, solved or by diagnosed failure type.
