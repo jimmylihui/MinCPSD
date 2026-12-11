@@ -183,7 +183,7 @@ export PYTHON=python                 # interpreter used by the scripts
 
 ### Training Data
 
-`data/train/` holds everything the students were trained on, written by the teacher (`openai/gpt-6-luna`). No training problem comes from AIME 2024–2026, HMMT or MATH-500 themselves: the math pool is 58 teacher-written variants of benchmark problems, and the code pool is LiveCodeBench v6 plus teacher-written variants.
+`data/train/` holds everything the students were trained on, written by the teacher (`openai/gpt-6-luna`). No training problem comes from AIME 2024–2026, HMMT or MATH-500 themselves: the math pool is 58 teacher-written variants of benchmark problems, and the code pool is failed LiveCodeBench v1–v5 problems plus teacher-written variants of failed v6 problems. For Qwen3-8B, MinCPSD trains on the problems that student fails (102 and 60), while its baselines train on the full Qwen3-4B sets (126 and 62), which contain them.
 
 | File | Rows | Fields |
 |---|---|---|
