@@ -14,7 +14,7 @@ Jiahui Li<sup>*1</sup>, Chenxu Zhang<sup>*2</sup>, Fei Dou<sup>1</sup><br>
 
 ## Abstract
 
-The strongest reasoning models are served as black boxes that expose neither token probabilities nor their chains of thought, so distilling them usually means fine-tuning a student on text it did not generate. For a student that already thinks step by step, off-policy imitation disrupts its reasoning process, whereas naïve on-policy self-distillation (OPSD) conditions on a full solution and teaches the student to hallucinate absent context. We propose **MinCPSD**, which turns the black-box teacher into a trajectory-level diagnostician. Reading a failed student chain, the teacher locates where reasoning derails (the earliest wrong step for a calculation error, or the earliest commitment to a dead-end approach for an approach error) and writes a few sentences of non-spoiling guidance. A frozen copy of the student conditioned on this guidance, calibrated against a same-problem placebo note to strip prompt-induced shifts, serves as the self-teacher on unguided rollouts. On AIME and HMMT problems where Qwen3-4B with thinking fails all four unforced runs, one round raises pass@4 from 2 (via forced answering) to 13 of 41 (6 to 14 for Qwen3-8B), while SFT collapses and full-solution OPSD refers to absent context in 93% of rollouts; further rounds reach up to 17 and 20 of 41, and LiveCodeBench shows the same ranking, including generalization to unseen problems.
+The strongest reasoning models are served as black boxes that expose neither token probabilities nor their chains of thought, so distilling them usually means fine-tuning a student on text it did not generate. For a student that already thinks step by step, off-policy imitation disrupts its reasoning process, whereas on-policy self-distillation (OPSD) conditions on a full solution that lies far from the student's own failed attempt. We propose **MinCPSD**, which turns the black-box teacher into a trajectory-level diagnostician. Reading a failed student chain, the teacher locates where reasoning derails (the earliest wrong step for a calculation error, or the earliest commitment to a dead-end approach for an approach error) and writes a few sentences of non-spoiling guidance. A frozen copy of the student conditioned on this guidance, calibrated against a same-problem placebo note to strip prompt-induced shifts, serves as the self-teacher on unguided rollouts. On AIME and HMMT problems where Qwen3-4B with thinking fails all four unforced runs, one round raises pass@4 from 2 (via forced answering) to 13 of 41 (6 to 14 for Qwen3-8B), while SFT collapses and full-solution OPSD reaches 5 (11); further rounds reach up to 17 and 20 of 41, and MinCPSD leads in three of four LiveCodeBench settings.
 
 ## A thinking student fails in two ways
 
@@ -46,16 +46,20 @@ Problems solved (pass@4 with forced answering) after one round, split by whether
 |---|---|---|---|
 | Qwen3-4B | Base | 2 | 109 |
 | | SFT | 3 | 2 |
-| | OPSD | 0 | 69 |
+| | OPSD | 5 | 98 |
+| | Purified OPSD | 6 | 102 |
 | | **MinCPSD** | **13** | 101 |
 | Qwen3-8B | Base | 6 | 104 |
 | | SFT | 0 | 7 |
-| | OPSD | 4 | 89 |
+| | OPSD | 11 | 105 |
+| | Purified OPSD | 7 | 102 |
 | | **MinCPSD** | **14** | **106** |
 
-## SFT collapses the chain of thought; OPSD hallucinates a solution
+OPSD clamps each token's KL at 0.05, as its reference implementation does. Purified OPSD ([Shen et al., 2026](https://arxiv.org/abs/2607.02234)) uses its solution-only probe with the same KL. Each of these two baselines is a single run.
 
-SFT copies concise teacher solutions, so the student's chains shrink to about a thousand tokens of unjustified claims. OPSD shows the full solution to its self-teacher, which comments on that solution; matching it per token teaches the unguided student to refer to a solution that is not there, and it loops until the token limit. MinCPSD removes the hallucination and keeps the exploratory chain. Without contrastive calibration, Qwen3-4B hallucinates again.
+## SFT collapses the chain of thought; the placebo removes context hallucination
+
+SFT copies concise teacher solutions, so the student's chains shrink to about a thousand tokens of unjustified claims. OPSD keeps the exploratory style, but its self-teacher reads the full solution and comments on it, so the unguided Qwen3-4B student still refers to a solution that is not there in 5.5% of rollouts. The largest effect is inside MinCPSD itself: the same guidance without contrastive calibration makes Qwen3-4B refer to absent context in 39.7% of rollouts, and the placebo brings this to 0.2%.
 
 <p align="center">
 <img src="assets/failure_modes.png" width="60%">
@@ -76,7 +80,7 @@ The same guidance, rollout seeds and schedule without the placebo term (no contr
 | Qwen3-8B | No contrastive calibration | 13 | 104 |
 | | MinCPSD | 14 | 106 |
 
-## The ranking carries over to code
+## On code, MinCPSD leads in three of four settings
 
 LiveCodeBench v6 (175 problems), split by whether Qwen3-4B base fails all four runs (79) or solves at least one (96). Training uses either failed problems of releases v1–v5 or teacher-written variants of failed v6 problems.
 
@@ -84,12 +88,16 @@ LiveCodeBench v6 (175 problems), split by whether Qwen3-4B base fails all four r
 |---|---|---|---|---|---|
 | Qwen3-4B | Base | 0 | 96 | 0 | 96 |
 | | SFT | 0 | 25 | 1 | 31 |
-| | OPSD | 3 | 84 | 8 | 83 |
+| | OPSD | 7 | 88 | 9 | 88 |
+| | Purified OPSD | 7 | 92 | 8 | 91 |
 | | **MinCPSD** | **8** | 91 | **12** | 93 |
-| Qwen3-8B | Base | **12** | **91** | 12 | 91 |
+| Qwen3-8B | Base | 12 | 91 | 12 | 91 |
 | | SFT | 1 | 39 | 0 | 42 |
-| | OPSD | 6 | 82 | 11 | 82 |
+| | OPSD | 11 | 90 | 14 | 91 |
+| | Purified OPSD | **13** | **94** | 16 | **92** |
 | | **MinCPSD** | 10 | 89 | **20** | **92** |
+
+With Qwen3-8B trained on v1–v5 problems, Purified OPSD and OPSD are ahead of MinCPSD.
 
 ## Further rounds reduce approach errors, with gains that are not monotonic
 
@@ -129,7 +137,7 @@ export PYTHON=python                 # interpreter used by the scripts
 ### Repository Structure
 
 ```
-├── mr_epoch.py               # core: one epoch of self-distillation (--calibrated = MinCPSD; without it, OPSD / no-calibration)
+├── mr_epoch.py               # core: one epoch of self-distillation (--calibrated = MinCPSD; --token-clip 0.05 = OPSD; --purified = Purified OPSD)
 ├── mr_epoch_code.py          # the same epoch for code problems
 ├── sample_var.py             # one unguided rollout per training problem from the current student
 ├── mr_diagnose_free.py       # teacher: diagnose one failed chain and write guidance
@@ -199,7 +207,7 @@ bash scripts/run_mincpsd_round1.sh qwen8 $BASE_8B "0 1"
 bash scripts/run_mincpsd_rounds.sh qwen8 "0 1" 2 3
 ```
 
-**Baselines** (`sft` = SFT on the teacher's solutions, `sol` = OPSD with the full solution):
+**Baselines** (`sft` = SFT on the teacher's solutions, `sol` = OPSD with the full solution and each token's KL clamped at 0.05; set `XFLAGS="--purified"` for Purified OPSD or `XFLAGS=""` for OPSD without clipping):
 
 ```bash
 bash scripts/run_baseline.sh sft qwen8 $BASE_8B 0

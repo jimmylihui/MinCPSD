@@ -2,6 +2,7 @@
 # One baseline (sft = SFT on the teacher's solutions, sol = OPSD with the full solution) on one GPU, with forced answering
 # in every evaluation. Training: 4 epochs on the 58 variants; evaluation on the 58 variants + 41 originals, then on the
 # 109 benchmark problems Qwen3-4B base solves at least once (data/bench/rest109.jsonl).
+# OPSD clamps each token KL at 0.05 (the default XFLAGS); XFLAGS="" trains without clipping, XFLAGS="--purified" trains Purified OPSD.
 # usage: run_baseline.sh <sft|sol> <tag> <base_model_dir> <gpu> [<log to wait for "all done" in>]
 cd -- "$(dirname -- "$0")/.."
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false PYTHONUNBUFFERED=1 CUDA_DEVICE_ORDER=PCI_BUS_ID VLLM_WORKER_MULTIPROC_METHOD=spawn
@@ -37,7 +38,7 @@ else
     t1=$(date +%s)
     for try in $(seq 12); do
       [ -f $M/e$e.done ] && break
-      free; CUDA_VISIBLE_DEVICES=$GPU $PY mr_epoch.py $M --base "$BASEM" --data $D --rollouts $RO --epoch $e >> $M/train.log 2>&1 && touch $M/e$e.done || sleep 240
+      free; CUDA_VISIBLE_DEVICES=$GPU $PY mr_epoch.py $M --base "$BASEM" --data $D --rollouts $RO --epoch $e ${XFLAGS---token-clip 0.05} >> $M/train.log 2>&1 && touch $M/e$e.done || sleep 240
     done
     [ -f $M/e$e.done ] || { echo "OPSD training failed at epoch $e"; exit 1; }
     echo "OPSD epoch $e: sampling $((t1-t0))s, training $(( $(date +%s)-t1 ))s | $(grep '"epoch"' $M/train.log | tail -1 | cut -c1-200)"

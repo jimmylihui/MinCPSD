@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # run_baseline.sh <gpu> <method> <arm> [<method> <arm> ...]: train a baseline (sft | sol = OPSD with the full solution) on an arm's
 # problems, then 4 rollouts per LiveCodeBench v6 problem and forced answers for the truncated ones; jobs run one after another
+# OPSD clamps each token KL at 0.05 (the default XFLAGS); XFLAGS="" trains without clipping, XFLAGS="--purified" trains Purified OPSD.
 cd -- "$(dirname -- "$0")/.."
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false PYTHONUNBUFFERED=1 CUDA_DEVICE_ORDER=PCI_BUS_ID VLLM_WORKER_MULTIPROC_METHOD=spawn
 export CUDA_VISIBLE_DEVICES=$1; shift
@@ -24,7 +25,7 @@ while [ $# -gt 0 ]; do
       t1=$(date +%s)
       for try in 1 2 3 4; do
         [ -f $M/e$e.done ] && break
-        $PY mr_epoch_code.py $M --base "$BASEM" --data $D/sol_stage1.jsonl --rollouts $RO --epoch $e >> $M/train.log 2>&1 && touch $M/e$e.done || sleep 120
+        $PY mr_epoch_code.py $M --base "$BASEM" --data $D/sol_stage1.jsonl --rollouts $RO --epoch $e ${XFLAGS---token-clip 0.05} >> $M/train.log 2>&1 && touch $M/e$e.done || sleep 120
       done
       [ -f $M/e$e.done ] || { echo "$T training failed at epoch $e"; ok=0; break; }
       echo "$T epoch $e: sampling $((t1-t0))s, training $(( $(date +%s)-t1 ))s | $(grep '"epoch"' $M/train.log | tail -1 | cut -c1-230)"
