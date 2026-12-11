@@ -1,7 +1,7 @@
 # MinCPSD: Distillation of a Black-Box Model into a Thinking Model with Minimal Contrastive On-Policy Self-Distillation
 
 <p align="center">
-Jiahui Li<sup>*1</sup>, Chenxu Zhang<sup>*2</sup>, Fei Dou<sup>1</sup><br>
+Jiahui Li<sup>*1</sup>, Chenxu Zhang<sup>*2</sup>, Jin Lu<sup>1</sup>, Fei Dou<sup>1</sup><br>
 <sup>1</sup>University of Georgia, <sup>2</sup>Imperial College London<br>
 <sup>*</sup>Equal contribution
 </p>
