@@ -7,6 +7,10 @@ Jiahui Li<sup>*1</sup>, Chenxu Zhang<sup>*2</sup>, Jin Lu<sup>1</sup>, Fei Dou<s
 </p>
 
 <p align="center">
+<a href="https://arxiv.org/abs/2612.17933">Paper (arXiv:2612.17933)</a> · <a href="https://arxiv.org/pdf/2612.17933">PDF</a>
+</p>
+
+<p align="center">
 <img src="assets/trace_landscape.png" width="55%">
 </p>
 
@@ -234,3 +238,14 @@ BASEM=$BASE_4B bash lcb/run_baseline.sh 0 sft arm1 sol arm1 sft arm2 sol arm2
 ```
 
 `arm1` trains on failed problems of releases v1–v5 and `arm2` on teacher-written variants of failed v6 problems. Rollouts are graded with `lcb/grade.py <run> --tests <tests dir>` after `lcb/prep.py` has decoded the LiveCodeBench tests.
+
+## Citation
+
+```bibtex
+@article{li2026mincpsd,
+  title   = {MinCPSD: Distillation of a Black-Box Model into a Thinking Model with Minimal Contrastive On-Policy Self-Distillation},
+  author  = {Li, Jiahui and Zhang, Chenxu and Lu, Jin and Dou, Fei},
+  journal = {arXiv preprint arXiv:2612.17933},
+  year    = {2026}
+}
+```
