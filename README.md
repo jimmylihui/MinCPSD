@@ -7,7 +7,7 @@ Jiahui Li<sup>*1</sup>, Chenxu Zhang<sup>*2</sup>, Jin Lu<sup>1</sup>, Fei Dou<s
 </p>
 
 <p align="center">
-<a href="https://arxiv.org/abs/2612.17933">Paper (arXiv:2612.17933)</a> · <a href="https://arxiv.org/pdf/2612.17933">PDF</a>
+<a href="https://arxiv.org/abs/2612.17933">Paper (arXiv:2612.17933)</a> · <a href="https://arxiv.org/pdf/2612.17933">PDF</a> · <a href="https://huggingface.co/datasets/Jiahuili/MinCPSD">Training data (Hugging Face)</a>
 </p>
 
 <p align="center">
@@ -186,6 +186,8 @@ export PYTHON=python                 # interpreter used by the scripts
 ```
 
 ### Training Data
+
+The same files are hosted on Hugging Face as [`Jiahuili/MinCPSD`](https://huggingface.co/datasets/Jiahuili/MinCPSD), e.g. `load_dataset("Jiahuili/MinCPSD", "math_mincpsd")`.
 
 `data/train/` holds everything the students were trained on, written by the teacher (`openai/gpt-6-luna`). No training problem comes from AIME 2024–2026, HMMT or MATH-500 themselves: the math pool is 58 teacher-written variants of benchmark problems, and the code pool is failed LiveCodeBench v1–v5 problems plus teacher-written variants of failed v6 problems. For Qwen3-8B, MinCPSD trains on the problems that student fails (102 and 60), while its baselines train on the full Qwen3-4B sets (126 and 62), which contain them.
 
