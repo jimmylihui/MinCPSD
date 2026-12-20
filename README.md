@@ -1,4 +1,4 @@
-# MinCPSD: Distillation of a Black-Box Model into a Thinking Model with Minimal Contrastive On-Policy Self-Distillation
+# MinCPSD: Contrastive On-Policy Self-Distillation for Thinking Models via Black-Box Failure Diagnosis
 
 <p align="center">
 Jiahui Li<sup>*1</sup>, Chenxu Zhang<sup>*2</sup>, Jin Lu<sup>1</sup>, Fei Dou<sup>1</sup><br>
@@ -245,7 +245,7 @@ BASEM=$BASE_4B bash lcb/run_baseline.sh 0 sft arm1 sol arm1 sft arm2 sol arm2
 
 ```bibtex
 @article{li2026mincpsd,
-  title   = {MinCPSD: Distillation of a Black-Box Model into a Thinking Model with Minimal Contrastive On-Policy Self-Distillation},
+  title   = {MinCPSD: Contrastive On-Policy Self-Distillation for Thinking Models via Black-Box Failure Diagnosis},
   author  = {Li, Jiahui and Zhang, Chenxu and Lu, Jin and Dou, Fei},
   journal = {arXiv preprint arXiv:2612.17933},
   year    = {2026}
